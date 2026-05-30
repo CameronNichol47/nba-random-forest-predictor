@@ -1,167 +1,116 @@
-# Decision Tree Classifier From Scratch
+# NBA Random Forest Predictor
 
-This project implements a Decision Tree classifier from scratch in Python using NumPy. The model is tested on the Breast Cancer dataset from scikit-learn.
+## Overview
 
-## Project Overview
+This project implements a Random Forest classifier from scratch in Python to predict NBA game outcomes.
 
-A Decision Tree is a supervised machine learning algorithm that makes predictions by recursively splitting data based on feature values. Each split asks a question such as:
+The model was trained using 2025-26 Oklahoma City Thunder and San Antonio Spurs game logs scraped from Basketball Reference. Historical team performance was transformed into rolling-average features to avoid data leakage and better simulate real-world game prediction.
 
-```text
-Is feature <= threshold?
-```
+The project was created to deepen my understanding of machine learning algorithms by implementing both Decision Trees and Random Forests without relying on scikit-learn's built-in models.
 
-The tree continues splitting until a stopping condition is met, at which point a leaf node is created containing the most common class label.
+---
 
 ## Features
 
-- Decision Tree implementation from scratch
-- Entropy-based splitting
-- Information Gain calculation
-- Recursive tree construction
-- Leaf node prediction
-- Train/Test evaluation
-- Accuracy scoring
-- Adjustable maximum tree depth
-- Configurable minimum samples per split
+* Custom Decision Tree implementation
+* Custom Random Forest implementation
+* Bootstrap sampling
+* Majority-vote ensemble predictions
+* Rolling-average feature engineering
+* Train/test split evaluation
+* Basketball Reference data processing using Pandas
 
-## How It Works
-
-### Training
-
-The dataset is split into training and testing sets:
-
-```python
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=1234
-)
-```
-
-The tree is then trained:
-
-```python
-clf.fit(X_train, y_train)
-```
-
-During training, the model:
-
-1. Calculates entropy of the current node
-2. Searches for the best feature and threshold
-3. Computes information gain for each possible split
-4. Selects the split with the highest information gain
-5. Recursively grows the left and right subtrees
-6. Creates leaf nodes when stopping conditions are met
-
-### Prediction
-
-After training, predictions are made on unseen data:
-
-```python
-y_pred = clf.predict(X_test)
-```
-
-Each sample traverses the tree from the root node to a leaf node, where the final prediction is returned.
-
-### Evaluation
-
-Accuracy is calculated using:
-
-```python
-acc = accuracy(y_test, y_pred)
-```
-
-which measures the percentage of correctly classified samples.
+---
 
 ## Dataset
 
-This project uses the Breast Cancer dataset included with scikit-learn:
+Data was collected from Basketball Reference team game logs for:
 
-```python
-from sklearn import datasets
+* Oklahoma City Thunder (2025-26)
+* San Antonio Spurs (2025-26)
 
-data = datasets.load_breast_cancer()
-```
+Features include:
 
-The dataset contains:
+* Home / Away
+* Playoff indicator
+* Last 5 games Offensive Rating (ORtg)
+* Last 5 games Defensive Rating (DRtg)
+* Last 5 games True Shooting Percentage (TS%)
+* Last 5 games Effective Field Goal Percentage (eFG%)
+* Last 5 games Turnover Percentage (TOV%)
+* Last 5 games Offensive Rebound Percentage (ORB%)
+* Last 5 games Free Throw Rate (FT/FGA)
 
-- 569 samples
-- 30 numerical features
-- Binary classification labels
+Target:
 
-## Project Structure
+* Win (1)
+* Loss (0)
 
-```text
-decision_tree.py
-├── Node Class
-├── Entropy Function
-├── DecisionTree Class
-│   ├── fit()
-│   ├── _grow_tree()
-│   ├── _best_criteria()
-│   ├── _information_gain()
-│   ├── _split()
-│   ├── predict()
-│   └── _traverse_tree()
+---
 
-decision_tree_test.py
-├── Load Dataset
-├── Train/Test Split
-├── Train Model
-├── Generate Predictions
-└── Calculate Accuracy
-```
+## Data Leakage Discovery
 
-## Requirements
+During development, I initially trained the model using statistics from the same game being predicted, resulting in near-perfect accuracy.
 
-Install dependencies:
+After identifying this as data leakage, I redesigned the feature engineering pipeline to use rolling averages from previous games only.
 
-```bash
-pip install numpy scikit-learn
-```
+This produced a much more realistic evaluation and better reflects how sports prediction models are built in practice.
 
-## Running the Project
+---
 
-```bash
-python decision_tree_test.py
-```
+## Random Forest Implementation
 
-Example output:
+The Random Forest algorithm was built from scratch and includes:
 
-```text
-Accuracy: 0.92
-```
+1. Bootstrap sampling of the training data
+2. Training multiple Decision Trees on different samples
+3. Random feature selection at each split
+4. Majority voting across all trees
 
-Accuracy may vary slightly because random feature selection is used during training.
+Prediction is generated by combining the outputs of all trees and selecting the most common class.
 
-## Machine Learning Concepts Used
+---
 
-- Supervised Learning
-- Classification
-- Decision Trees
-- Entropy
-- Information Gain
-- Recursive Algorithms
-- Train/Test Split
-- Model Evaluation
-- Overfitting Prevention
+## Technologies Used
 
-## What I Learned
+* Python
+* NumPy
+* Pandas
+* Matplotlib
+* BeautifulSoup
+* Basketball Reference Data
 
-This project helped me understand how Decision Trees work internally by implementing:
+---
 
-- Tree node structures
-- Recursive tree growth
-- Entropy calculations
-- Information gain optimization
-- Tree traversal for predictions
-- Model evaluation using unseen test data
+## Example Results
 
-Rather than relying on a machine learning library, this project builds the core Decision Tree algorithm from scratch to demonstrate the underlying mechanics of the model.
+Example model evaluation:
+
+Accuracy: 54.1%
+
+Confusion Matrix:
+
+[[0, 13],
+[4, 20]]
+
+Results vary depending on feature engineering and weighting strategy.
+
+---
 
 ## Future Improvements
 
-- Random Forest implementation
-- Tree visualization
-- Confusion Matrix
-- Precision, Recall, and F1 Score
-- Feature importance analysis
-- Comparison with scikit-learn's DecisionTreeClassifier
+* Incorporate opponent statistics directly into each training example
+* Add player injury information
+* Add rest days and back-to-back indicators
+* Compare performance against scikit-learn's Random Forest implementation
+* Expand to multiple NBA seasons
+
+---
+
+## Author
+
+Cameron Nichol
+
+Computer Science Student at York University
+
+Interested in Machine Learning, Data Science, and Sports Analytics.
