@@ -1,11 +1,9 @@
 import os
 import pandas as pd
-from io import StringIO
-from bs4 import BeautifulSoup
-import matplotlib.pyplot as plt
 from sklearn.model_selection import train_test_split
 import numpy as np
 from random_forest import RandomForest
+from sklearn.metrics import confusion_matrix
 
 def spurs_okc_df():
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -63,8 +61,6 @@ df = df[df["ORtg"] != "ORtg"]
 df = df.dropna(subset=["ORtg"])
 
 
-
-
 #print("OKC vs SAS", count)
 
 numeric_cols = [
@@ -85,7 +81,17 @@ df["Home"] = (df["Location"] == "H").astype(int)
 
 df["Date"] = pd.to_datetime(df["Date"])
 
+df["HeadToHead"] = (
+    ((df["Team"] == "OKC") & (df["Opponent"] == "SAS")) |
+    ((df["Team"] == "SAS") & (df["Opponent"] == "OKC"))
+).astype(int)
+
 df = df.sort_values(["Team", "Date"])
+
+df["Win_last5"] = (
+    df.groupby("Team")["Win"]
+      .transform(lambda x: x.shift(1).rolling(5).mean())
+)
 
 for col in numeric_cols:
     df[f"{col}_last5"] = (
@@ -93,7 +99,7 @@ for col in numeric_cols:
           .transform(lambda x: x.shift(1).rolling(5).mean())
     )
 
-rolling_cols = [f"{col}_last5" for col in numeric_cols]
+rolling_cols = [f"{col}_last5" for col in numeric_cols] + ["Win_last5"]
 df = df.dropna(subset=rolling_cols).reset_index(drop=True)
 
 #print(df.to_string())
@@ -126,36 +132,23 @@ train_df_weighted = pd.concat(
     ignore_index=True
 )
 
-X_train = train_df_weighted[
-    [
-        "Home",
-        "Playoff",
-        "ORtg_last5",
-        "DRtg_last5",
-        "TS_last5",
-        "eFG_last5",
-        "TOV_last5",
-        "ORB_last5",
-        "FT_FGA_last5"
-    ]
-].values
-
+features = [
+    "Home",
+    "Playoff",
+    "HeadToHead",
+    "Win_last5",
+    "ORtg_last5",
+    "DRtg_last5",
+    "TS_last5",
+    "eFG_last5",
+    "TOV_last5",
+    "ORB_last5",
+    "FT_FGA_last5"
+]
+X_train = train_df_weighted[features].values
 y_train = train_df_weighted["Win"].values
 
-X_test = test_df[
-    [
-        "Home",
-        "Playoff",
-        "ORtg_last5",
-        "DRtg_last5",
-        "TS_last5",
-        "eFG_last5",
-        "TOV_last5",
-        "ORB_last5",
-        "FT_FGA_last5"
-    ]
-].values
-
+X_test = test_df[features].values
 y_test = test_df["Win"].values
 
 clf = RandomForest(
@@ -174,9 +167,27 @@ print("Weighted train rows:", len(train_df_weighted))
 print("Test rows:", len(test_df))
 print("Accuracy:", acc)
 
-from sklearn.metrics import confusion_matrix
-
 print(confusion_matrix(y_test, predictions))
 
 print(df["Win"].value_counts())
 print(df["Win"].value_counts(normalize=True))
+
+okc_latest = df[df["Team"] == "OKC"].sort_values("Date").iloc[-1]
+
+game7 = np.array([[
+    1,                         # Home: OKC is home
+    1,                         # Playoff
+    1,                         # HeadToHead
+    okc_latest["Win_last5"],
+    okc_latest["ORtg_last5"],
+    okc_latest["DRtg_last5"],
+    okc_latest["TS_last5"],
+    okc_latest["eFG_last5"],
+    okc_latest["TOV_last5"],
+    okc_latest["ORB_last5"],
+    okc_latest["FT_FGA_last5"]
+]])
+
+game7_prediction = clf.predict(game7)
+
+print("Game 7 Prediction:", "OKC Win" if game7_prediction[0] == 1 else "OKC Loss")
